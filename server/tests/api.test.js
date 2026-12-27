@@ -348,6 +348,11 @@ describeIfDb('Full API, Auth, Predictions, Chat, Ask & WebSocket Replay Integrat
 
     const badLimit = await request(app).get('/api/matches/demo/balls?since=0&limit=0');
     expect(badLimit.status).toBe(400);
+
+    // G2 innings summaries endpoint responds cleanly
+    const sumRes = await request(app).get(`/api/matches/${testMatchId}/summaries`);
+    expect(sumRes.status).toBe(200);
+    expect(Array.isArray(sumRes.body.summaries)).toBe(true);
   });
 
   it('moderates chat (HTTP 422), enforces 5 msgs / 10s limit (HTTP 429), and answers grounded Ask questions', async () => {

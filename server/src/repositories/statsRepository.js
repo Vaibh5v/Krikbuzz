@@ -413,3 +413,87 @@ export async function getMatchOversSummary(matchId, innings = null, limit = 24) 
   }));
 }
 
+/**
+ * Verified SQL aggregate snapshot for a single completed innings (used by G2 AI innings summary).
+ */
+export async function getInningsFactsForSummary(matchId, innings) {
+  const [summaryRes, topBatters, topBowlers, bigOverRes] = await Promise.all([
+    query(
+      `SELECT
+         COUNT(*)::int AS total_deliveries,
+         COUNT(*) FILTER (WHERE is_legal)::int AS legal_balls,
+         COALESCE(SUM(total_runs), 0)::int AS total_runs,
+         COUNT(*) FILTER (WHERE is_wicket)::int AS wickets,
+         COALESCE(SUM(extras), 0)::int AS extras,
+         COUNT(*) FILTER (WHERE delivery_type = 'four')::int AS fours,
+         COUNT(*) FILTER (WHERE delivery_type = 'six')::int AS sixes,
+         COUNT(*) FILTER (WHERE delivery_type = 'dot')::int AS dots,
+         (ARRAY_AGG(score_snapshot ORDER BY seq DESC))[1] AS end_snapshot
+       FROM balls
+       WHERE match_id = $1 AND innings = $2`,
+      [matchId, innings]
+    ),
+    getTopBatters(matchId, innings, 1),
+    getTopBowlers(matchId, innings, 1),
+    query(
+      `SELECT over_number, COALESCE(SUM(total_runs), 0)::int AS runs, MAX(bowler_name) AS bowler_name
+       FROM balls
+       WHERE match_id = $1 AND innings = $2
+       GROUP BY over_number
+       ORDER BY runs DESC, over_number ASC
+       LIMIT 1`,
+      [matchId, innings]
+    ),
+  ]);
+
+  const row = summaryRes.rows[0];
+  if (!row || Number(row.total_deliveries) === 0) return null;
+
+  const legalBalls = Number(row.legal_balls);
+  const runs = Number(row.total_runs);
+  const snap = row.end_snapshot || {};
+
+  return {
+    matchId,
+    innings: Number(innings),
+    displayInnings: ((Number(innings) - 1) % 2) + 1,
+    battingTeam: snap.battingTeam?.name || 'Batting Team',
+    battingAbbr: snap.battingTeam?.abbr || 'BAT',
+    bowlingTeam: snap.bowlingTeam?.name || 'Bowling Team',
+    bowlingAbbr: snap.bowlingTeam?.abbr || 'BOWL',
+    runs,
+    wickets: Number(row.wickets),
+    overs: `${Math.floor(legalBalls / 6)}.${legalBalls % 6}`,
+    legalBalls,
+    runRate: legalBalls > 0 ? Number(((runs / legalBalls) * 6).toFixed(2)) : 0,
+    extras: Number(row.extras),
+    fours: Number(row.fours),
+    sixes: Number(row.sixes),
+    dots: Number(row.dots),
+    topBatter: topBatters[0]
+      ? {
+          name: topBatters[0].batter_name,
+          runs: Number(topBatters[0].runs),
+          balls: Number(topBatters[0].balls_faced),
+          fours: Number(topBatters[0].fours),
+          sixes: Number(topBatters[0].sixes),
+        }
+      : null,
+    topBowler: topBowlers[0]
+      ? {
+          name: topBowlers[0].bowler_name,
+          wickets: Number(topBowlers[0].wickets),
+          runs: Number(topBowlers[0].runs_conceded),
+          overs: `${Math.floor(Number(topBowlers[0].legal_balls) / 6)}.${Number(topBowlers[0].legal_balls) % 6}`,
+        }
+      : null,
+    biggestOver: bigOverRes.rows[0]
+      ? {
+          over: Number(bigOverRes.rows[0].over_number),
+          runs: Number(bigOverRes.rows[0].runs),
+          bowler: bigOverRes.rows[0].bowler_name,
+        }
+      : null,
+  };
+}
+

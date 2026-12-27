@@ -6,6 +6,7 @@ import {
   getMatchController,
   getMatchOversController,
   getMatchScorecardController,
+  getMatchSummariesController,
   listMatchesController,
 } from '../controllers/matchController.js';
 import { validateQuery } from '../middleware/validate.js';
@@ -47,6 +48,7 @@ router.get('/:id/balls', validateQuery(ballsQuerySchema), getMatchBallsControlle
 router.get('/:id/commentary', validateQuery(sinceQuerySchema), getMatchCommentaryController);
 router.get('/:id/scorecard', getMatchScorecardController);
 router.get('/:id/overs', getMatchOversController);
+router.get('/:id/summaries', getMatchSummariesController);
 
 export default router;
 

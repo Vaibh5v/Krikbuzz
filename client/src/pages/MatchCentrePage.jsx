@@ -7,6 +7,7 @@ import { MatchCardsStrip } from '../components/MatchCardsStrip.jsx';
 import { LiveScoreboard } from '../components/LiveScoreboard.jsx';
 import { RecentBalls } from '../components/RecentBalls.jsx';
 import { BallByBallFeed } from '../components/BallByBallFeed.jsx';
+import { InningsSummaryCard } from '../components/InningsSummaryCard.jsx';
 import { ScorecardView } from '../components/ScorecardView.jsx';
 import { OversSummaryView } from '../components/OversSummaryView.jsx';
 import { MatchInfoView } from '../components/MatchInfoView.jsx';
@@ -210,18 +211,26 @@ export function MatchCentrePage() {
 
             {centreTab === 'commentary' && (
               <>
+                {stream.inningsSummaries?.[0] && (
+                  <InningsSummaryCard summary={stream.inningsSummaries[0]} />
+                )}
                 <RecentBalls balls={stream.balls} />
                 <BallByBallFeed balls={stream.balls} commentaryBySeq={stream.commentaryBySeq} />
               </>
             )}
 
             {centreTab === 'scorecard' && (
-              <ScorecardView
-                scorecard={scorecard}
-                loading={scorecardLoading}
-                error={scorecardError}
-                onRetry={() => fetchScorecard(activeMatchId)}
-              />
+              <>
+                {stream.inningsSummaries?.[0] && (
+                  <InningsSummaryCard summary={stream.inningsSummaries[0]} />
+                )}
+                <ScorecardView
+                  scorecard={scorecard}
+                  loading={scorecardLoading}
+                  error={scorecardError}
+                  onRetry={() => fetchScorecard(activeMatchId)}
+                />
+              </>
             )}
 
             {centreTab === 'overs' && (

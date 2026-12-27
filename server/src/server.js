@@ -13,6 +13,7 @@ import {
   createSocketServer,
 } from './websocket/socketServer.js';
 import { commentaryWorker } from './workers/commentaryWorker.js';
+import { inningsSummaryWorker } from './workers/inningsSummaryWorker.js';
 import { simulatorManager } from './simulator/demoSimulator.js';
 import { findMatchById } from './repositories/matchRepository.js';
 
@@ -42,9 +43,12 @@ async function bootstrap() {
   const io = createSocketServer(httpServer);
   attachRemoteBallListener(io);
 
-  // 5. Wire async commentary worker publisher (separate commentary event, non-blocking)
+  // 5. Wire async commentary & innings-summary worker publishers (non-blocking)
   commentaryWorker.setPublisher((matchId, commentaryEvent) => {
     broadcastToMatch(matchId, 'commentary', commentaryEvent);
+  });
+  inningsSummaryWorker.setPublisher((matchId, summaryEvent) => {
+    broadcastToMatch(matchId, 'innings_summary', summaryEvent);
   });
 
   // 6. Wire simulator post-commit hooks
@@ -54,6 +58,10 @@ async function bootstrap() {
       broadcastBallEvent(committed.ballEvent.matchId, committed.ballEvent);
       // Enqueue commentary asynchronously so AI never blocks scoring or delivery broadcast
       commentaryWorker.enqueue(committed.ballEvent);
+      // Generate AI innings summary with 3 highlights asynchronously when an innings ends (G2)
+      if (committed.inningsEnded) {
+        inningsSummaryWorker.enqueue(committed.ballEvent.matchId, committed.ballEvent.innings);
+      }
       // Broadcast prediction lock/score updates if applicable
       if (committed.lockedPredictions?.length > 0) {
         broadcastToMatch(committed.ballEvent.matchId, 'prediction_update', {

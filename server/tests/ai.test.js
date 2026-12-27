@@ -11,6 +11,10 @@ import {
   INSUFFICIENT_DATA_MESSAGE,
   numbersMatchFacts,
 } from '../src/ai/askAssistant.js';
+import {
+  buildFallbackInningsSummary,
+  generateInningsSummary,
+} from '../src/ai/inningsSummaryGenerator.js';
 import { env } from '../src/config/env.js';
 
 const sampleBall = {
@@ -115,6 +119,69 @@ describe('Ask the Match grounding helpers', () => {
 
   it('exposes explicit insufficient data message', () => {
     expect(INSUFFICIENT_DATA_MESSAGE).toContain("don't have enough recorded match data");
+  });
+});
+
+describe('G2 AI innings summary', () => {
+  const sampleFacts = {
+    innings: 1,
+    battingTeam: 'Mumbai Mariners',
+    battingAbbr: 'MM',
+    bowlingTeam: 'London Monarchs',
+    runs: 184,
+    wickets: 5,
+    overs: '20.0',
+    runRate: 9.2,
+    extras: 11,
+    fours: 18,
+    sixes: 7,
+    dots: 42,
+    topBatter: { name: 'Aarav Sharma', runs: 72, balls: 44, fours: 8, sixes: 3 },
+    topBowler: { name: 'Jack Hughes', wickets: 3, runs: 31, overs: '4.0' },
+    biggestOver: { over: 19, runs: 22, bowler: 'Theo Edwards' },
+  };
+
+  it('builds deterministic summary with exactly 3 grounded highlights', () => {
+    const res = buildFallbackInningsSummary(sampleFacts);
+    expect(res.highlights).toHaveLength(3);
+    expect(res.headline).toContain('184/5');
+    expect(res.highlights[0]).toContain('Aarav Sharma');
+    expect(res.highlights[1]).toContain('Jack Hughes');
+    expect(res.highlights[2]).toContain('Over 19');
+  });
+
+  it('accepts valid grounded AI summary JSON', async () => {
+    const okProvider = vi.fn().mockResolvedValue({
+      text: JSON.stringify({
+        headline: 'MM reached 184/5 in 20.0 overs.',
+        highlights: [
+          'Aarav Sharma led the batting with 72 off 44 balls.',
+          'Jack Hughes claimed 3 wickets for 31 runs in 4.0 overs.',
+          'Over 19 against Theo Edwards produced 22 runs.',
+        ],
+      }),
+      provider: 'gemini',
+    });
+    const res = await generateInningsSummary(sampleFacts, okProvider);
+    expect(res.generationStatus).toBe('ai');
+    expect(res.highlights).toHaveLength(3);
+  });
+
+  it('rejects hallucinated numbers in AI innings summary and falls back', async () => {
+    const badProvider = vi.fn().mockResolvedValue({
+      text: JSON.stringify({
+        headline: 'MM scored 299/5 in 20.0 overs.',
+        highlights: [
+          'Aarav Sharma hit 72 off 44.',
+          'Jack Hughes took 3 for 31.',
+          'Big finish in over 19.',
+        ],
+      }),
+      provider: 'gemini',
+    });
+    const res = await generateInningsSummary(sampleFacts, badProvider);
+    expect(res.generationStatus).toBe('fallback');
+    expect(res.headline).toContain('184/5');
   });
 });
 

@@ -5,6 +5,7 @@ import { RecentBalls, getBallChipPresentation } from '../components/RecentBalls.
 import { MatchCardsStrip } from '../components/MatchCardsStrip.jsx';
 import { ScorecardView } from '../components/ScorecardView.jsx';
 import { BallByBallFeed } from '../components/BallByBallFeed.jsx';
+import { InningsSummaryCard } from '../components/InningsSummaryCard.jsx';
 
 const sampleMatch = {
   id: 'demo',
@@ -147,6 +148,28 @@ describe('Scoreboard & RecentBalls UI', () => {
     expect(screen.getByText(/Runs scored:/i)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('tab', { name: /4s & 6s/i }));
     expect(screen.getAllByRole('article')).toHaveLength(1);
+  });
+
+  it('renders G2 innings summary card with 3 highlights and AI badge', () => {
+    render(
+      <InningsSummaryCard
+        summary={{
+          innings: 1,
+          headline: 'MM reached 184/5 in 20.0 overs.',
+          highlights: [
+            'Aarav Sharma scored 72 off 44 balls.',
+            'Jack Hughes took 3/31 in 4.0 overs.',
+            'Over 19 yielded 22 runs.',
+          ],
+          stats: { battingAbbr: 'MM' },
+          generationStatus: 'ai',
+        }}
+      />
+    );
+    expect(screen.getByText('INNINGS SUMMARY')).toBeInTheDocument();
+    expect(screen.getByText('AI')).toBeInTheDocument();
+    expect(screen.getByText(/Aarav Sharma scored 72/i)).toBeInTheDocument();
+    expect(screen.getByText(/Over 19 yielded 22/i)).toBeInTheDocument();
   });
 });
 

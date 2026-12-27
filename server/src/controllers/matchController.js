@@ -1,5 +1,6 @@
 import { getAllMatches, getMatchBallsSince, getMatchOrThrow } from '../services/matchService.js';
 import { getCommentaryForMatch } from '../repositories/commentaryRepository.js';
+import { getInningsSummaries } from '../repositories/inningsSummaryRepository.js';
 import {
   getMatchOversSummary,
   getMatchScorecardData,
@@ -85,6 +86,19 @@ export async function getMatchOversController(req, res, next) {
     return res.status(200).json({
       matchId: match.id,
       overs,
+    });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+export async function getMatchSummariesController(req, res, next) {
+  try {
+    const match = await getMatchOrThrow(req.params.id);
+    const summaries = await getInningsSummaries(match.id, 6);
+    return res.status(200).json({
+      matchId: match.id,
+      summaries,
     });
   } catch (err) {
     return next(err);

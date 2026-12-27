@@ -97,6 +97,8 @@ export const api = {
         innings !== undefined && innings !== null ? `?innings=${encodeURIComponent(innings)}` : ''
       }`
     ),
+  getSummaries: (matchId) =>
+    request(`/api/matches/${encodeURIComponent(matchId)}/summaries`),
 
   submitPrediction: (matchId, payload) =>
     request(`/api/matches/${encodeURIComponent(matchId)}/predictions`, {

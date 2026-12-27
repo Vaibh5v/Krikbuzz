@@ -15,6 +15,7 @@ export function useMatchStream(matchId) {
   const [balls, setBalls] = useState([]);
   const [commentaryBySeq, setCommentaryBySeq] = useState({});
   const [chatMessages, setChatMessages] = useState([]);
+  const [inningsSummaries, setInningsSummaries] = useState([]);
   const [connectionState, setConnectionState] = useState('connecting');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -107,15 +108,17 @@ export function useMatchStream(matchId) {
     setBalls([]);
     setCommentaryBySeq({});
     setChatMessages([]);
+    setInningsSummaries([]);
     setLoading(true);
     setError(null);
     setConnectionState('connecting');
 
     async function bootstrap() {
       try {
-        const [matchRes, chatRes] = await Promise.all([
+        const [matchRes, chatRes, summaryRes] = await Promise.all([
           api.getMatch(matchId),
           api.getChat(matchId).catch(() => ({ messages: [] })),
+          api.getSummaries(matchId).catch(() => ({ summaries: [] })),
         ]);
 
         if (cancelled) return;
@@ -126,6 +129,7 @@ export function useMatchStream(matchId) {
         if (cancelled) return;
         setMatch(matchRes.match);
         setChatMessages(chatRes.messages || []);
+        setInningsSummaries(summaryRes.summaries || []);
         if (historyRes.balls?.length > 0) {
           applyBallEvents(historyRes.balls);
         }
@@ -193,6 +197,14 @@ export function useMatchStream(matchId) {
             appendChatMessage(msg);
           });
 
+          socket.on('innings_summary', (summary) => {
+            if (cancelled || !summary?.innings) return;
+            setInningsSummaries((prev) => {
+              const filtered = prev.filter((s) => Number(s.innings) !== Number(summary.innings));
+              return [summary, ...filtered].sort((a, b) => Number(b.innings) - Number(a.innings));
+            });
+          });
+
           socket.on('leaderboard_updated', () => {
             if (!cancelled) {
               setLeaderboardVersion((v) => v + 1);
@@ -249,6 +261,7 @@ export function useMatchStream(matchId) {
     balls,
     commentaryBySeq,
     chatMessages,
+    inningsSummaries,
     connectionState,
     loading,
     error,
