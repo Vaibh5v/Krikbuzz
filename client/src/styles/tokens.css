@@ -1,0 +1,61 @@
+/* Krikbuzz Live — Cricbuzz Mobile Editorial Light Design System */
+:root {
+  /* Signature Cricbuzz-inspired brand & surface palette */
+  --cb-green: #009270;
+  --cb-green-dark: #007a5e;
+  --cb-green-tint: #e6f4f0;
+  --cb-ticker-bg: #4a4a4a;
+  --cb-ticker-label: #2c2c2c;
+  --cb-subbar-bg: #eceff1;
+  --cb-over-bg: #f0f2f1;
+
+  --bg-canvas: #e3e6e3;
+  --bg-header: #009270;
+  --bg-surface: #ffffff;
+  --bg-card: #ffffff;
+  --bg-card-elevated: #f7f8f8;
+  --bg-input: #ffffff;
+
+  --border-subtle: #e3e6e8;
+  --border-strong: #cdd2d6;
+  --border-accent: #009270;
+
+  --text-primary: #222222;
+  --text-secondary: #4a4a4a;
+  --text-muted: #666666;
+  --text-link: #1866db;
+
+  --accent: #009270;
+  --accent-hover: #007a5e;
+  --accent-bright: #009270;
+  --accent-soft: #e6f4f0;
+
+  --live-red: #cb2027;
+  --live-soft: #fdecec;
+  --status-blue: #1866db;
+  --status-blue-soft: #e8f1fd;
+
+  --chip-four: #1866db;
+  --chip-six: #7b1fa2;
+  --chip-wicket: #cb2027;
+  --chip-extra: #d97706;
+  --chip-dot: #d7dbdf;
+  --chip-run: #5f6368;
+
+  --warning: #b45309;
+  --warning-soft: #fef3c7;
+  --danger: #b91c1c;
+  --danger-soft: #fee2e2;
+
+  --font-sans: 'Roboto', 'Helvetica Neue', Arial, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-display: 'Roboto', 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: 'Roboto', 'Helvetica Neue', Arial, sans-serif;
+
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --radius-lg: 4px;
+  --radius-pill: 999px;
+
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.06);
+  --focus-ring: 0 0 0 2px rgba(0, 146, 112, 0.4);
+}
