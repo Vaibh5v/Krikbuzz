@@ -3,8 +3,20 @@ import { env } from './env.js';
 
 const { Pool } = pg;
 
+function resolveSslConfig(connectionString) {
+  if (/sslmode=disable/i.test(connectionString)) return false;
+  if (/sslmode=require/i.test(connectionString)) return { rejectUnauthorized: false };
+  const isLocal = /@(localhost|127\.0\.0\.1|postgres)(:|\/|$)/i.test(connectionString);
+  const isRenderInternal = /@dpg-[^.]+\b/i.test(connectionString) && !connectionString.includes('.render.com');
+  if (env.NODE_ENV === 'production' && !isLocal && !isRenderInternal) {
+    return { rejectUnauthorized: false };
+  }
+  return undefined;
+}
+
 export const pool = new Pool({
   connectionString: env.DATABASE_URL,
+  ssl: resolveSslConfig(env.DATABASE_URL),
   max: 20,
   idleTimeoutMillis: 30000,
   connectionTimeoutMillis: 5000,
