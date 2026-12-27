@@ -1,6 +1,24 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../services/api.js';
 import { createMatchSocket } from '../services/socket.js';
+import { notifyWicket } from '../services/notifications.js';
+
+function saveMatchCache(matchId, data) {
+  try {
+    localStorage.setItem(`krikbuzz_cache_match_${matchId}`, JSON.stringify(data));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+function loadMatchCache(matchId) {
+  try {
+    const raw = localStorage.getItem(`krikbuzz_cache_match_${matchId}`);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
 
 /**
  * Real-time match stream hook implementing:
@@ -16,6 +34,7 @@ export function useMatchStream(matchId) {
   const [commentaryBySeq, setCommentaryBySeq] = useState({});
   const [chatMessages, setChatMessages] = useState([]);
   const [inningsSummaries, setInningsSummaries] = useState([]);
+  const [lastWicketAlert, setLastWicketAlert] = useState(null);
   const [connectionState, setConnectionState] = useState('connecting');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -70,7 +89,7 @@ export function useMatchStream(matchId) {
       setMatch((prev) => {
         if (!prev) return prev;
         if (highest.seq < (prev.lastSeq || 0)) return prev;
-        return {
+        const nextMatch = {
           ...prev,
           lastSeq: highest.seq,
           currentInnings: highest.score.innings ?? prev.currentInnings,
@@ -87,6 +106,8 @@ export function useMatchStream(matchId) {
           inningsSummary: highest.score.inningsSummary ?? prev.inningsSummary,
           currentOver: Math.floor((highest.score.legalBalls ?? prev.legalBalls ?? 0) / 6) + 1,
         };
+        saveMatchCache(prev.id, nextMatch);
+        return nextMatch;
       });
     }
   }, []);
@@ -128,6 +149,7 @@ export function useMatchStream(matchId) {
 
         if (cancelled) return;
         setMatch(matchRes.match);
+        saveMatchCache(matchId, matchRes.match);
         setChatMessages(chatRes.messages || []);
         setInningsSummaries(summaryRes.summaries || []);
         if (historyRes.balls?.length > 0) {
@@ -181,7 +203,13 @@ export function useMatchStream(matchId) {
 
           socket.on('ball', (ballEvent) => {
             if (cancelled) return;
+            const isFresh = !seenSeqsRef.current.has(ballEvent?.seq);
             applyBallEvents([ballEvent]);
+            // Fire push/in-app alert strictly for fresh LIVE wickets (never replays)
+            if (isFresh && ballEvent?.isWicket && !ballEvent?.replay) {
+              setLastWicketAlert(ballEvent);
+              notifyWicket(ballEvent);
+            }
           });
 
           socket.on('commentary', (ev) => {
@@ -238,7 +266,14 @@ export function useMatchStream(matchId) {
         connectSocket(lastSeqRef.current);
       } catch (err) {
         if (!cancelled) {
-          setError(err.message || 'Unable to load match data.');
+          // Offline PWA fallback: display last-cached match state instead of a blank error screen
+          const cached = loadMatchCache(matchId);
+          if (cached) {
+            setMatch(cached);
+            setError(null);
+          } else {
+            setError(err.message || 'Unable to load match data.');
+          }
           setLoading(false);
           setConnectionState('disconnected');
         }
@@ -262,6 +297,8 @@ export function useMatchStream(matchId) {
     commentaryBySeq,
     chatMessages,
     inningsSummaries,
+    lastWicketAlert,
+    dismissWicketAlert: () => setLastWicketAlert(null),
     connectionState,
     loading,
     error,

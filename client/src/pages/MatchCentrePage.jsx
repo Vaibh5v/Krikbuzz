@@ -51,6 +51,10 @@ export function MatchCentrePage() {
   const [scorecard, setScorecard] = useState(null);
   const [scorecardLoading, setScorecardLoading] = useState(false);
   const [scorecardError, setScorecardError] = useState(null);
+  const [scorecardFromCache, setScorecardFromCache] = useState(false);
+  const [isOffline, setIsOffline] = useState(() =>
+    typeof navigator !== 'undefined' ? !navigator.onLine : false
+  );
 
   const [oversData, setOversData] = useState(null);
   const [oversLoading, setOversLoading] = useState(false);
@@ -58,6 +62,17 @@ export function MatchCentrePage() {
 
   const lastScorecardSeqRef = useRef(-1);
   const inflightRef = useRef({ scorecard: false, overs: false });
+
+  useEffect(() => {
+    const onOnline = () => setIsOffline(false);
+    const onOffline = () => setIsOffline(true);
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    return () => {
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+    };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -95,7 +110,25 @@ export function MatchCentrePage() {
       const res = await api.getScorecard(matchId);
       setScorecard(res);
       setScorecardError(null);
+      setScorecardFromCache(false);
+      try {
+        localStorage.setItem(`krikbuzz_cache_scorecard_${matchId}`, JSON.stringify(res));
+      } catch {
+        // ignore storage quota errors
+      }
     } catch (err) {
+      // Offline PWA fallback: display last saved scorecard instead of an error screen
+      try {
+        const raw = localStorage.getItem(`krikbuzz_cache_scorecard_${matchId}`);
+        if (raw) {
+          setScorecard(JSON.parse(raw));
+          setScorecardFromCache(true);
+          setScorecardError(null);
+          return;
+        }
+      } catch {
+        // ignore corrupt cache
+      }
       setScorecardError(err.message || 'Unable to load scorecard.');
     } finally {
       inflightRef.current.scorecard = false;
@@ -153,6 +186,34 @@ export function MatchCentrePage() {
 
   return (
     <div>
+      {(isOffline || scorecardFromCache) && (
+        <div className="alert alert-warning cb-offline-banner" role="status">
+          Offline mode — showing your cached scoreboard and scorecard. Live updates resume automatically when you reconnect.
+        </div>
+      )}
+
+      {stream.lastWicketAlert && (
+        <div className="cb-wicket-toast" role="alert" aria-live="assertive">
+          <div>
+            <strong>WICKET!</strong> {stream.lastWicketAlert.batter?.name}{' '}
+            <span className="wicket-toast-meta">
+              ({(stream.lastWicketAlert.wicket?.kind || 'out').replace(/_/g, ' ')} b{' '}
+              {stream.lastWicketAlert.bowler?.name}) •{' '}
+              {stream.lastWicketAlert.score?.battingTeam?.abbr}{' '}
+              {stream.lastWicketAlert.score?.runs}/{stream.lastWicketAlert.score?.wickets}
+            </span>
+          </div>
+          <button
+            type="button"
+            className="wicket-toast-close"
+            onClick={stream.dismissWicketAlert}
+            aria-label="Dismiss wicket alert"
+          >
+            ✕
+          </button>
+        </div>
+      )}
+
       {sessionExpired && (
         <div
           className="alert alert-warning"

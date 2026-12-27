@@ -6,6 +6,9 @@ import { MatchCardsStrip } from '../components/MatchCardsStrip.jsx';
 import { ScorecardView } from '../components/ScorecardView.jsx';
 import { BallByBallFeed } from '../components/BallByBallFeed.jsx';
 import { InningsSummaryCard } from '../components/InningsSummaryCard.jsx';
+import { MatchHeader } from '../components/MatchHeader.jsx';
+import { AskMatch } from '../components/AskMatch.jsx';
+import { AuthContext } from '../context/AuthContext.jsx';
 
 const sampleMatch = {
   id: 'demo',
@@ -170,6 +173,35 @@ describe('Scoreboard & RecentBalls UI', () => {
     expect(screen.getByText('AI')).toBeInTheDocument();
     expect(screen.getByText(/Aarav Sharma scored 72/i)).toBeInTheDocument();
     expect(screen.getByText(/Over 19 yielded 22/i)).toBeInTheDocument();
+  });
+
+  it('shows wicket alerts toggle when Notifications API is supported', () => {
+    const orig = window.Notification;
+    window.Notification = { permission: 'default', requestPermission: vi.fn().mockResolvedValue('granted') };
+    try {
+      render(<MatchHeader match={sampleMatch} connectionState="connected" />);
+      expect(screen.getByRole('button', { name: /Wicket alerts/i })).toBeInTheDocument();
+    } finally {
+      window.Notification = orig;
+    }
+  });
+
+  it('renders voice microphone button in AskMatch when SpeechRecognition is available', () => {
+    const orig = window.SpeechRecognition;
+    window.SpeechRecognition = class MockSR {
+      start() {}
+      stop() {}
+    };
+    try {
+      render(
+        <AuthContext.Provider value={{ isAuthenticated: true, user: { name: 'Fan' } }}>
+          <AskMatch matchId="demo" />
+        </AuthContext.Provider>
+      );
+      expect(screen.getByRole('button', { name: /Ask using voice/i })).toBeInTheDocument();
+    } finally {
+      window.SpeechRecognition = orig;
+    }
   });
 });
 

@@ -1558,6 +1558,99 @@
   flex-shrink: 0;
 }
 
+/* ---------- Bonus: Wicket Alerts, Offline PWA Banner & Voice Q&A ---------- */
+.alert-toggle-btn {
+  background: #f3f4f6;
+  color: var(--text-secondary);
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.alert-toggle-btn:hover:not(:disabled) {
+  border-color: var(--cb-green);
+  color: var(--cb-green-dark);
+}
+.alert-toggle-btn.active {
+  background: var(--cb-green-tint);
+  border-color: var(--cb-green);
+  color: var(--cb-green-dark);
+}
+.alert-toggle-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.cb-wicket-toast {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: var(--live-red);
+  color: #ffffff;
+  padding: 8px 12px;
+  border-radius: 2px;
+  margin-bottom: 8px;
+  font-size: 0.84rem;
+  box-shadow: 0 2px 8px rgba(203, 32, 39, 0.28);
+  animation: slide-in 0.25s ease;
+}
+
+.wicket-toast-meta {
+  opacity: 0.92;
+  font-size: 0.8rem;
+}
+
+.wicket-toast-close {
+  background: transparent;
+  border: none;
+  color: #ffffff;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 2px 6px;
+}
+
+.cb-offline-banner {
+  margin-bottom: 8px;
+  font-weight: 500;
+}
+
+.mic-btn {
+  padding: 5px 9px;
+  font-size: 0.9rem;
+  flex-shrink: 0;
+}
+.mic-btn.listening {
+  background: var(--live-red);
+  border-color: var(--live-red);
+  color: #ffffff;
+  animation: pulse-live 1s infinite;
+}
+
+.voice-hint {
+  margin-top: 6px;
+  font-size: 0.74rem;
+  color: var(--cb-green-dark);
+  font-weight: 500;
+}
+
+.ask-answer-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.speak-btn {
+  padding: 2px 6px;
+  font-size: 0.72rem;
+  color: var(--cb-green-dark);
+}
+
 /* ---------- Mobile Responsiveness (360-430px) ---------- */
 @media (max-width: 640px) {
   .navbar-inner {

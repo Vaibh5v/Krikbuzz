@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" role="img" aria-label="Krikbuzz Live">
+  <rect width="192" height="192" rx="32" fill="#009270"/>
+  <circle cx="96" cy="96" r="56" fill="#ffffff" fill-opacity="0.16"/>
+  <text x="96" y="114" text-anchor="middle" font-family="Roboto, Arial, sans-serif" font-size="72" font-weight="700" fill="#ffffff" letter-spacing="-3">KB</text>
+  <circle cx="148" cy="44" r="14" fill="#cb2027"/>
+</svg>
