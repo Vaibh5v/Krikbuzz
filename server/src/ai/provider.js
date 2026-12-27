@@ -63,6 +63,19 @@ async function callOpenAiCompatible({ url, apiKey, model, systemPrompt, userProm
   if (systemPrompt) messages.push({ role: 'system', content: systemPrompt });
   messages.push({ role: 'user', content: userPrompt });
 
+  const body = {
+    model,
+    messages,
+    temperature,
+    max_tokens: maxTokens,
+  };
+
+  // Groq reasoning models (e.g. openai/gpt-oss-*) need low reasoning effort & headroom so content isn't truncated
+  if (/gpt-oss/i.test(model)) {
+    body.reasoning_effort = 'low';
+    body.max_tokens = Math.max(maxTokens, 260);
+  }
+
   const data = await fetchWithTimeout(
     url,
     {
@@ -72,12 +85,7 @@ async function callOpenAiCompatible({ url, apiKey, model, systemPrompt, userProm
         Authorization: `Bearer ${apiKey}`,
         ...extraHeaders,
       },
-      body: JSON.stringify({
-        model,
-        messages,
-        temperature,
-        max_tokens: maxTokens,
-      }),
+      body: JSON.stringify(body),
     },
     timeoutMs
   );
